@@ -34,4 +34,19 @@ class RemovedFeaturesTest extends TestCase
             ->assertOk()
             ->assertDontSee('aus Cevi-DB importieren');
     }
+
+    /**
+     * Zusatzformulare für Folgeeinträge und Abschluss per AJAX: ersetzt durch das Formular auf dem Patientenprotokoll.
+     */
+    public function test_intervention_ajax_form_parts_are_removed(): void
+    {
+        $scenario = CampScenario::create();
+
+        $this->actingAs($scenario->helper)
+            ->get('/interventions/addNew?index=1&healthInformation_id='.$scenario->openInfo->id)
+            ->assertNotFound();
+        $this->actingAs($scenario->helper)
+            ->get('/interventions/closeAjax')
+            ->assertNotFound();
+    }
 }

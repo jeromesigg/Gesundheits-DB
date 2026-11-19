@@ -21,6 +21,8 @@
             </h3>
         </header>
 
-        <x-drawer-content :help="$help"/>
+        @if(isset($help['content']))
+            <x-drawer-content :help="$help"/>
+        @endif
     </div>
 </section>

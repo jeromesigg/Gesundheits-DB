@@ -5,21 +5,19 @@ namespace App\Http\Controllers;
 use App\Helper\Helper;
 use App\Models\Camp;
 use App\Models\HealthInformation;
-use App\Models\HealthStatus;
 use App\Models\Help;
 use App\Models\Intervention;
-use App\View\Components\AddNewIntervention;
-use App\View\Components\InterventionClose;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Facades\Image;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Yajra\DataTables\Facades\DataTables;
 
 class InterventionController extends Controller
@@ -95,7 +93,7 @@ class InterventionController extends Controller
             })
             ->addColumn('picture', function (Intervention $intervention) {
                 if ($intervention['file']) {
-                    return '<a href="#" class="intervention_image"><img src="'.Storage::url($intervention['file']).'" alt="" width="250px"></a>';
+                    return '<a href="#" class="intervention_image"><img src="'.e($intervention->imageUrl()).'" alt="" width="250px"></a>';
                 } else {
                     return '';
                 }
@@ -140,13 +138,6 @@ class InterventionController extends Controller
         return Helper::getHealthInformationShow($intervention, null, true);
     }
 
-    public function closeAjax(Request $request)
-    {
-        $component = new InterventionClose(true);
-
-        return $component->render()->with(['close' => true]);
-    }
-
     public function createNew(HealthInformation $healthInformation, Intervention $intervention)
     {
         $this->authorizeCamp($healthInformation->camp_id);
@@ -161,23 +152,6 @@ class InterventionController extends Controller
         return Helper::getHealthInformationShow($intervention, $healthInformation);
     }
 
-    public function addNew(Request $request)
-    {
-        $input = $request->validate([
-            'healthInformation_id' => 'required',
-            'index' => 'required',
-        ]);
-        $health_status = HealthStatus::pluck('name', 'id')->all();
-        $intervention = new Intervention([
-            'health_information_id' => $input['healthInformation_id'],
-            'date' => Carbon::now()->toDateString(),
-            'time' => Carbon::now()->toTimeString(),
-        ]);
-        $component = new AddNewIntervention($health_status, $input['index'], $intervention);
-
-        return $component->render()->with(['healthstatus' => $health_status, 'intervention' => $intervention, 'index' => $input['index']]);
-    }
-
     /**
      * Store a newly created resource in storage.
      *
@@ -186,7 +160,7 @@ class InterventionController extends Controller
     public function store(Request $request)
     {
         //
-        $input = Arr::only($request->all(), [...self::FORM_FIELDS, 'health_information_id', 'intervention_id', 'intervention_master_id', 'intervention_new', 'intervention_sub']);
+        $input = Arr::only($request->all(), [...self::FORM_FIELDS, 'health_information_id', 'intervention_id', 'intervention_master_id']);
         $user = Auth::user();
         $input['user_id'] = $user['id'];
         $health_information = HealthInformation::findOrFail($input['health_information_id']);
@@ -194,15 +168,7 @@ class InterventionController extends Controller
         $this->authorizeInterventionIds($request, $health_information);
         $camp = Camp::where('id', $health_information['camp_id'])->first();
         if (! $camp['demo'] && $file = $request->file('file')) {
-
-            $save_path = 'files/'.$camp['code'].'/'.$health_information['code'];
-            $directory = storage_path('app/public/'.$save_path);
-            if (! File::isDirectory($directory)) {
-                File::makeDirectory($directory, 0775, true);
-            }
-            $name = Str::uuid().'_'.str_replace(' ', '', $file->getClientOriginalName());
-            Image::make($file)->save($directory.'/'.$name, 80);
-            $input['file'] = $save_path.'/'.$name;
+            $input['file'] = $this->storeImage($file, $camp, $health_information);
         }
 
         if (isset($input['intervention_id'])) {
@@ -232,60 +198,6 @@ class InterventionController extends Controller
                 $input['serial_number'] = $camp['max_serial_number'] + 1;
                 $intervention = Intervention::create($input);
                 $camp->update(['max_serial_number' => $input['serial_number']]);
-            }
-        }
-        if (isset($input['intervention_new'])) {
-            $new_interventions = $input['intervention_new'];
-            $files_new = $request->file('intervention_new');
-            foreach ($new_interventions as $key => $new_intervention) {
-                $input_new = Arr::only($new_intervention, self::FORM_FIELDS);
-                $input_new['user_id'] = $user['id'];
-                $input_new['health_information_id'] = $health_information['id'];
-                if (isset($intervention['intervention_master_id'])) {
-                    $input_new['intervention_master_id'] = $intervention['intervention_master_id'];
-                } else {
-                    $input_new['intervention_master_id'] = $intervention['id'];
-                }
-
-                if (! $camp['demo'] && isset($files_new[$key])) {
-                    $file_new = $files_new[$key]['file'];
-                    $save_path = 'files/'.$camp['code'].'/'.$health_information['code'];
-                    $directory = storage_path('app/public/'.$save_path);
-                    if (! File::isDirectory($directory)) {
-                        File::makeDirectory($directory, 0775, true);
-                    }
-                    $name = Str::uuid().'_'.str_replace(' ', '', $file_new->getClientOriginalName());
-                    Image::make($file_new)->save($directory.'/'.$name, 80);
-                    $input_new['file'] = $save_path.'/'.$name;
-                }
-
-                $input_new['serial_number'] = $intervention['max_serial_number'] + 1;
-                Intervention::create($input_new);
-                $intervention->update(['max_serial_number' => $input_new['serial_number']]);
-            }
-        }
-
-        if (isset($input['intervention_sub'])) {
-            $sub_interventions = $input['intervention_sub'];
-            $files_sub = $request->file('intervention_sub');
-            foreach ($sub_interventions as $key => $sub_intervention) {
-                $input_sub = Arr::only($sub_intervention, [...self::FORM_FIELDS, 'intervention_id']);
-                $input_sub['user_id'] = $user['id'];
-
-                if (! $camp['demo'] && isset($files_sub[$key])) {
-                    $file_sub = $files_sub[$key]['file'];
-                    $save_path = 'files/'.$camp['code'].'/'.$health_information['code'];
-                    $directory = storage_path('app/public/'.$save_path);
-                    if (! File::isDirectory($directory)) {
-                        File::makeDirectory($directory, 0775, true);
-                    }
-                    $name = Str::uuid().'_'.str_replace(' ', '', $file_sub->getClientOriginalName());
-                    Image::make($file_sub)->save($directory.'/'.$name, 80);
-                    $input_sub['file'] = $save_path.'/'.$name;
-                }
-                $intervention_sub = Intervention::findOrFail($input_sub['intervention_id']);
-                $intervention_sub->update($input_sub);
-
             }
         }
 
@@ -347,6 +259,35 @@ class InterventionController extends Controller
     }
 
     /**
+     * Bild einer Intervention ausliefern, nur für Benutzer des Lagers.
+     */
+    public function image(Intervention $intervention): BinaryFileResponse
+    {
+        $this->authorizeCamp($intervention->health_information?->camp_id);
+
+        $path = Helper::uploadedFilePath($intervention['file']);
+        abort_if($path === null, 404);
+
+        return response()->file($path);
+    }
+
+    /**
+     * Speichert ein Bild im privaten Upload-Ordner (storage/app/files) und gibt den Pfad relativ zu storage/ zurück.
+     */
+    private function storeImage(UploadedFile $file, Camp $camp, HealthInformation $healthInformation): string
+    {
+        $savePath = 'app/files/'.$camp['code'].'/'.$healthInformation['code'];
+        $directory = storage_path($savePath);
+        if (! File::isDirectory($directory)) {
+            File::makeDirectory($directory, 0775, true);
+        }
+        $name = Str::uuid().'_'.str_replace(' ', '', $file->getClientOriginalName());
+        Image::make($file)->save($directory.'/'.$name, 80);
+
+        return $savePath.'/'.$name;
+    }
+
+    /**
      * Alle Interventionen, die store() per ID aus dem Request lädt, müssen zum selben Gesundheitsblatt gehören.
      */
     private function authorizeInterventionIds(Request $request, HealthInformation $healthInformation): void
@@ -354,7 +295,6 @@ class InterventionController extends Controller
         $ids = array_filter([
             $request->input('intervention_id'),
             $request->input('intervention_master_id'),
-            ...array_column((array) $request->input('intervention_sub', []), 'intervention_id'),
         ]);
 
         foreach ($ids as $id) {

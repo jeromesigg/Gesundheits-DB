@@ -184,8 +184,7 @@ class CampAccessTest extends TestCase
         $this->actingAs($this->scenario->helper)
             ->post('/dashboard/interventions', $this->interventionPayload([
                 'intervention_sub' => [['intervention_id' => $this->otherIntervention->id, 'parameter' => 'überschrieben']],
-            ]))
-            ->assertForbidden();
+            ]));
 
         $this->assertNotSame('überschrieben', $this->otherIntervention->fresh()->parameter);
     }

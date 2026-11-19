@@ -47,6 +47,14 @@ class Intervention extends Model implements Auditable
         return $this->hasMany(Intervention::class, 'intervention_master_id');
     }
 
+    /**
+     * Adresse des Bildes über die geschützte Route, null ohne Bild.
+     */
+    public function imageUrl(): ?string
+    {
+        return $this->file ? route('interventions.image', $this) : null;
+    }
+
     public function number()
     {
         return $this->intervention ? $this->intervention['serial_number'].'.'.$this['serial_number'] : $this['serial_number'];

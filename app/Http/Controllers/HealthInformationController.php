@@ -122,6 +122,7 @@ class HealthInformationController extends Controller
     public function uploadProtocol(Request $request, HealthInformation $healthinformation)
     {
         $this->authorizeCamp($healthinformation->camp_id);
+        abort_unless(Auth::user()->canAccessEmergencySheet(), 403);
         $validator = Validator::make($request->all(), [
             'file_protocol' => 'mimes:pdf|max:2000',
         ], [
@@ -152,6 +153,7 @@ class HealthInformationController extends Controller
     public function downloadProtocol(HealthInformation $healthinformation)
     {
         $this->authorizeCamp($healthinformation->camp_id);
+        abort_unless(Auth::user()->canAccessEmergencySheet(), 403);
 
         $path = Helper::uploadedFilePath($healthinformation['file_protocol']);
         abort_if($path === null, 404);

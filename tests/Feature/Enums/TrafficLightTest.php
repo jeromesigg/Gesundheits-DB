@@ -96,6 +96,7 @@ class TrafficLightTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertMatchesRegularExpression('/<option value="'.TrafficLight::Yellow->value.'"\s+selected="selected"/', $html);
+        $this->assertMatchesRegularExpression('/<input type="radio" name="health_status_id" value="'.TrafficLight::Yellow->value.'"[^>]*\schecked/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<input type="radio" name="health_status_id" value="'.TrafficLight::Green->value.'"[^>]*\schecked/', $html);
     }
 }

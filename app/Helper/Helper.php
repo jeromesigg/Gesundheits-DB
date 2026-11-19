@@ -15,7 +15,6 @@ use App\Models\Help;
 use App\Models\Intervention;
 use App\Models\User;
 use Auth;
-use Illuminate\Support\Facades\DB;
 
 class Helper
 {
@@ -140,11 +139,18 @@ class Helper
         $help['main_title'] = 'Teilnehmerübersicht';
         $help['main_route'] = '/dashboard/healthinformation';
         $health_status = HealthStatus::pluck('name', 'id')->all();
-        $intervention_masters = ['' => 'Übergeordnete Intervention'] + $healthinformation->interventions()->select('id', DB::raw("CONCAT(interventions.serial_number,' ',interventions.parameter) as name"))->whereNull('intervention_master_id')->pluck('name', 'interventions.id')->toArray();
-        $interventions = $intervention->interventions()->get();
+        $intervention_masters = ['' => 'Übergeordnete Intervention'] + $healthinformation->interventions()
+            ->whereNull('intervention_master_id')
+            ->get(['id', 'serial_number', 'parameter'])
+            ->mapWithKeys(fn (Intervention $master) => [$master->id => $master->serial_number.' '.$master->parameter])
+            ->all();
+        $cases = $healthinformation->interventions()
+            ->whereNull('intervention_master_id')
+            ->with(['interventions' => fn ($query) => $query->orderBy('serial_number')])
+            ->get();
         $intervention_close = $intervention_close || isset($intervention['date_close']);
 
-        return view('dashboard.healthinformation.show', compact('healthinformation', 'intervention', 'help', 'title', 'subtitle', 'health_status', 'intervention_masters', 'camp', 'interventions', 'intervention_close'));
+        return view('dashboard.healthinformation.show', compact('healthinformation', 'intervention', 'help', 'title', 'subtitle', 'health_status', 'intervention_masters', 'camp', 'cases', 'intervention_close'));
     }
 
     public static function UpdateInterventionStatus(Intervention $intervention)

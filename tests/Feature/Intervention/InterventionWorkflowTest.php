@@ -37,7 +37,10 @@ class InterventionWorkflowTest extends TestCase
         $this->assertSame(2, $this->master->interventions()->count());
     }
 
-    public function test_several_new_entries_are_attached_to_master(): void
+    /**
+     * Mehrere Folgeeinträge in einem Formular gibt es nicht mehr; Folgeeinträge entstehen einzeln über intervention_master_id.
+     */
+    public function test_nested_new_entries_are_ignored(): void
     {
         $this->store([
             'intervention_id' => $this->master->id,
@@ -47,8 +50,8 @@ class InterventionWorkflowTest extends TestCase
             ],
         ]);
 
-        $this->assertSame([1, 2], $this->master->interventions()->orderBy('serial_number')->pluck('serial_number')->all());
-        $this->assertSame(2, $this->master->fresh()->max_serial_number);
+        $this->assertSame(0, $this->master->interventions()->count());
+        $this->assertSame(0, $this->master->fresh()->max_serial_number);
     }
 
     public function test_master_status_follows_latest_follow_up(): void

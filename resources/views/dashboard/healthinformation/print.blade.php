@@ -254,7 +254,7 @@
                 <td> {{$intervention['parameter']}}</td>
                 <td> {{$intervention['value']}}</td>
                 <td> {{$intervention['medication']}}</td>
-                <td> <a href="#" class="intervention_image"><img src="{{Storage::url($intervention['file'])}}" alt="" width="250px"></a></td>
+                <td> @if($intervention['file'])<img src="{{$intervention->imageUrl()}}" alt="Bild zur Intervention" width="250px">@endif</td>
                 <td> {{$intervention['comment']}}</td>
             </tr>
         @endforeach

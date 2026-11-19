@@ -25,6 +25,7 @@
     },
     "require-dev": {
         "laravel/boost": "^2.3",
+        "laravel/dusk": "^8.9",
         "laravel/pint": "^1.27",
         "laravel/sail": "^1.13",
         "laravel/telescope": "^5.1",

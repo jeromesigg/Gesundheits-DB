@@ -17,3 +17,8 @@ test-results
 .claude
 # Versehentlich eingecheckte Uploads (absoluter Pfad als Unterordner von storage/)
 /storage/var/
+/database/dusk.sqlite
+/database/dusk_info.sqlite
+/tests/Browser/screenshots
+/tests/Browser/console
+/tests/Browser/source

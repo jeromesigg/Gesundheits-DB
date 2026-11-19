@@ -76,10 +76,11 @@ Route::group(['middleware' => 'verified'], function () {
         Route::get('healthinformation/search', ['as' => 'healthinformation.search', 'uses' => 'HealthInformationController@search']);
         Route::resource('dashboard/interventions', 'InterventionController')->only(['index', 'store', 'edit']);
         Route::get('interventions/createDataTables', ['as' => 'interventions.CreateDataTables', 'uses' => 'InterventionController@createDataTables']);
+        Route::post('dashboard/healthinformation/uploadProtocol/{healthinformation}', ['as' => 'uploadProtocol', 'uses' => 'HealthInformationController@uploadProtocol']);
+        Route::get('healthinformation/downloadProtocol/{healthinformation}', ['as' => 'downloadProtocol', 'uses' => 'HealthInformationController@downloadProtocol']);
+        Route::get('interventions/{intervention}/image', ['as' => 'interventions.image', 'uses' => 'InterventionController@image']);
         Route::get('interventions/close/{intervention}', ['as' => 'interventions.close', 'uses' => 'InterventionController@close']);
         Route::get('healthinformation/{healthInformation}/intervention/{intervention}/createNew', ['as' => 'interventions.createNew', 'uses' => 'InterventionController@createNew']);
-        Route::get('interventions/addNew', ['as' => 'interventions.addNew', 'uses' => 'InterventionController@addNew']);
-        Route::get('interventions/closeAjax', ['as' => 'interventions.closeAjax', 'uses' => 'InterventionController@closeAjax']);
         Route::resource('dashboard/healthforms', 'HealthFormController')->only(['index']);
         Route::get('healthforms/createDataTables', ['as' => 'healthforms.CreateDataTables', 'uses' => 'HealthFormController@createDataTables']);
     });
@@ -95,8 +96,6 @@ Route::group(['middleware' => 'verified'], function () {
         Route::get('dashboard/healthforms/showOrEdit/{healthform}', ['as' => 'healthforms.showOrEdit', 'uses' => 'HealthFormController@showOrEdit']);
         Route::get('dashboard/healthforms/uploadFile', ['as' => 'dashboard.healthforms.uploadFile', 'uses' => 'HealthFormController@UploadFile']);
         Route::get('healthinformation/print/{healthInformation}', ['as' => 'healthinformation.print', 'uses' => 'HealthInformationController@print']);
-        Route::post('dashboard/healthinformation/uploadProtocol/{healthinformation}', ['as' => 'uploadProtocol', 'uses' => 'HealthInformationController@uploadProtocol']);
-        Route::get('healthinformation/downloadProtocol/{healthinformation}', ['as' => 'downloadProtocol', 'uses' => 'HealthInformationController@downloadProtocol']);
         Route::post('healthforms/{healthform}/open', ['as' => 'healthforms.open', 'uses' => 'HealthFormController@open']);
         Route::get('dashboard/healthform/downloadFile', ['as' => 'healthforms.downloadFile', 'uses' => 'HealthFormController@downloadFile']);
         Route::post('dashboard/healthform/uploadFile', 'HealthFormController@uploadFile');

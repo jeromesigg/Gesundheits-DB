@@ -4,7 +4,7 @@
 
 > **Beim Hinzufügen eines Tests bitte diese Datei ergänzen**, siehe [Neuen Test schreiben](#neuen-test-schreiben).
 
-Stand 10.10.2026: **300 Testfälle in 39 Dateien**, Laufzeit rund 8 Sekunden.
+Stand 19.11.2026: **326 Testfälle in 44 Dateien**, Laufzeit rund 8 Sekunden.
 Aktuelle Zahlen: `vendor/bin/phpunit --list-tests`
 
 ## Inhalt
@@ -96,7 +96,9 @@ vendor/bin/pint          # Code-Stil korrigieren
 | Sicherheit | `Security/CampManagementTest` | 6 | Lager bearbeiten/löschen nur als Lagerleitung dieses Lagers |
 | Sicherheit | `Security/FileAccessTest` | 4 | Downloads nur aus `storage/app/files`, Gesundheitsblatt erstellen nur mit Formularfeldern |
 | Sicherheit | `Security/QuestionAccessTest` | 3 | Individuelle Fragen nur im eigenen Lager, nur Formularfelder |
-| Sicherheit | `Security/RemovedFeaturesTest` | 2 | Entfernter Cevi-DB-Import der Gesundheitsblätter bleibt entfernt |
+| Sicherheit | `Security/RemovedFeaturesTest` | 3 | Entfernter Cevi-DB-Import und alte AJAX-Formularteile der Interventionen bleiben entfernt |
+| Sicherheit | `Security/InterventionImageTest` | 6 | Bilder der Interventionen privat, nur über geschützte Route, Migration der alten Bilder |
+| Sicherheit | `Security/EmergencySheetAccessTest` | 4 | Notfallblatt: Lagerleitung immer, Helfende nur bei `show_names`; Druckversion nur Lagerleitung |
 | Sicherheit | `Security/AdminRoutesTest` | 14 | Wartungs-Dashboard nur für Admins, Aktionen nur per POST, alte GET-Routen entfernt |
 | Models | `Models/RoleTest` | 1 | Rollen-Prüfungen liefern Booleans |
 | Seeder | `Seeders/PermissionRoleSeederTest` | 1 | Admin-Passwort kommt aus der Config |
@@ -104,10 +106,10 @@ vendor/bin/pint          # Code-Stil korrigieren
 | Gesundheitsblatt | `User/UserTest` | 2 | Öffnen des Gesundheitsblatts mit Codes |
 | Login | `Auth/LoginTest` | 3 | Login mit richtigen/falschen Daten |
 | Login | `Auth/DemoLoginTest` | 4 | Demo-Logins mit und ohne Demo-Daten |
-| Interventionen | `Intervention/InterventionRequestTest` | 5 | AJAX-Endpunkte mit fehlenden Parametern |
-| Interventionen | `Intervention/InterventionStoreTest` | 5 | Speichern: nur Formularfelder, Nummern/Zuordnung/Bildpfad vom Server |
+| Interventionen | `Intervention/InterventionRequestTest` | 2 | DataTables-Endpunkt mit fehlenden Parametern |
+| Interventionen | `Intervention/InterventionStoreTest` | 4 | Speichern: nur Formularfelder, Nummern/Zuordnung/Bildpfad vom Server |
 | Enums | `Enums/UserRoleTest` | 10 | Rollen: Werte = Tabelle `roles`, Rechte aus dem Enum, Vorauswahl im Formular |
-| Enums | `Enums/TrafficLightTest` | 8 | Ampel: Werte = Tabelle `health_statuses`, Anzeige, Sortierung, Vorauswahl |
+| Enums | `Enums/TrafficLightTest` | 10 | Ampel: Werte = Tabelle `health_statuses`, Anzeige, Sortierung, Vorauswahl |
 | Unit | `Unit/Imports/HealthFormImportRowTest` | 23 | Zeile der Teilnehmerliste: Datumsformate, Ceviname, Trimmen (ohne Laravel/DB) |
 | Unit | `Unit/Enums/UserRoleTest`, `Unit/Enums/TrafficLightTest` | 7 | Rechte pro Rolle, Ampelfarben (ohne DB) |
 | Hilfen | `Helper/HealthFormLookupTest` | 5 | Suche nach persönlichem Code über `code_hash`, Nachtrag per Migration |
@@ -121,6 +123,7 @@ vendor/bin/pint          # Code-Stil korrigieren
 | Fragen | `Question/QuestionTest` | 2 | Neue Frage erscheint auch in bestehenden Gesundheitsblättern |
 | Tasks | `Console/DailyTaskTest` | 3 | `task:daily` täglich 3 Uhr, setzt nur das Demo-Lager zurück |
 | Gesundheitsblatt | `HealthForm/HealthFormUpdateTest` | 7 | Speichern und Abschliessen durch Teilnehmende, nur Formularfelder, Allergiepass |
+| Gesundheitsinfos | `HealthInformation/PatientProtocolPageTest` | 7 | Patientenprotokoll: wichtige Infos vor dem Formular, Verlauf als Karten, Folgeeintrag, Abschluss, keine Bootstrap-Klassen, die den Dark Mode brechen |
 | Gesundheitsinfos | `HealthInformation/HealthInformationRequestTest` | 7 | Suche nach Code, Protokoll hoch-/herunterladen, Teilnehmerliste nur Excel/CSV |
 | Registrierung | `Auth/RegistrationTest` | 3 | Registrierung, doppelte E-Mail, Passwort-Bestätigung |
 | Beispiele | `ExampleTest` (Feature) | 1 | Laravel-Beispiel |
@@ -159,7 +162,7 @@ vendor/bin/pint          # Code-Stil korrigieren
 
 **[`DemoLoginTest`](Feature/Auth/DemoLoginTest.php)**: `/loginLeiter` und `/loginLagerleiter` loggen mit `DemoCampSeeder` den Demo-User ein; ohne Demo-Daten 404 statt Absturz.
 
-**[`InterventionRequestTest`](Feature/Intervention/InterventionRequestTest.php)**: DataTables ohne Filter, `addNew` ohne Parameter (422), `closeAjax`.
+**[`InterventionRequestTest`](Feature/Intervention/InterventionRequestTest.php)**: DataTables ohne Filter und mit Filter auf ein Gesundheitsblatt.
 
 **[`HealthInformationRequestTest`](Feature/HealthInformation/HealthInformationRequestTest.php)**: Suche ohne Code, mit eigenem und fremdem Code; Protokoll-Download ohne Datei (404).
 
@@ -196,7 +199,7 @@ Feste IDs stehen als Enums in `app/Enums` (früher `config/status.php`, gelösch
 
 **[`HealthFormExportTest`](Feature/HealthForm/HealthFormExportTest.php)**: `HealthFormsExport` bekommt das Lager; vorher enthielt der Export die Blätter **aller** Lager (Namen, AHV, Codes).
 
-**[`InterventionWorkflowTest`](Feature/Intervention/InterventionWorkflowTest.php)**: Folge-Interventionen nummeriert pro Master (`max_serial_number`), mehrere Nachträge auf einmal, Status des Masters = Status der neusten Folge-Intervention, Abschliessen des Masters schliesst offene Folge-Interventionen mit denselben Angaben.
+**[`InterventionWorkflowTest`](Feature/Intervention/InterventionWorkflowTest.php)**: Folge-Interventionen nummeriert pro Master (`max_serial_number`), verschachtelte Nachträge (`intervention_new`) werden ignoriert, Status des Masters = Status der neusten Folge-Intervention, Abschliessen des Masters schliesst offene Folge-Interventionen mit denselben Angaben.
 
 **[`CampAdminsTest`](Feature/Camp/CampAdminsTest.php)**: Beim Anlegen eines Lagers bekommen alle Personen mit Admin-Rolle im Global-Camp eine Admin-Mitgliedschaft (`Camp::created`, früher fest User 1). Der Seeder trägt den ersten Admin selbst im Global-Camp ein.
 
@@ -219,7 +222,7 @@ Feste IDs stehen als Enums in `app/Enums` (früher `config/status.php`, gelösch
 | `test_answers_only_change_questions_of_own_health_form` | Antworten nur auf Fragen des eigenen Blatts |
 | `test_allergy_pass_*` | Nur PDF, gespeichert als `Allergiepass.pdf` |
 
-**[`InterventionStoreTest`](Feature/Intervention/InterventionStoreTest.php)**: Laufnummer aus dem Lager, `id`/`serial_number`/`user_id` nicht aus dem Formular, Folge- und Unter-Interventionen bleiben beim eigenen Gesundheitsblatt, Bildpfad nur aus echtem Upload.
+**[`InterventionStoreTest`](Feature/Intervention/InterventionStoreTest.php)**: Laufnummer aus dem Lager, `id`/`serial_number`/`user_id` nicht aus dem Formular, verschachtelte Einträge (`intervention_new`, `intervention_sub`) werden ignoriert, Bild landet in `storage/app/files`, Bildpfad nur aus echtem Upload.
 
 ### Sicherheit
 
@@ -259,7 +262,11 @@ Feste IDs stehen als Enums in `app/Enums` (früher `config/status.php`, gelösch
 
 **[`QuestionAccessTest`](Feature/Security/QuestionAccessTest.php)**: `QuestionPolicy::manage`, Fragen nur im aktuellen Lager bearbeiten/löschen; `camp_id` kommt nie aus dem Formular.
 
-**[`RemovedFeaturesTest`](Feature/Security/RemovedFeaturesTest.php)**: Der Cevi-DB-Import der Gesundheitsblätter (`POST dashboard/healthforms/import`) rief mit dem Server-Token `db.cevi.ch` auf und legte Blätter ohne Lager an. Route, Methode und Modal sind entfernt; der Test verhindert mit `Http::preventStrayRequests()` echte Anfragen nach aussen. Das Paket `ixudra/curl` ist entfernt.
+**[`RemovedFeaturesTest`](Feature/Security/RemovedFeaturesTest.php)**: Der Cevi-DB-Import der Gesundheitsblätter (`POST dashboard/healthforms/import`) rief mit dem Server-Token `db.cevi.ch` auf und legte Blätter ohne Lager an. Route, Methode und Modal sind entfernt; der Test verhindert mit `Http::preventStrayRequests()` echte Anfragen nach aussen. Das Paket `ixudra/curl` ist entfernt. Die AJAX-Routen `interventions/addNew` und `interventions/closeAjax` (Zusatzformulare für Folgeeinträge und Abschluss) sind durch das Formular des Patientenprotokolls ersetzt und geben 404.
+
+**[`InterventionImageTest`](Feature/Security/InterventionImageTest.php)**: Bilder der Interventionen lagen unter `storage/app/public` und waren ohne Login abrufbar. Neue Bilder liegen in `storage/app/files`, ausgeliefert über `interventions.image` mit Lager-Prüfung; die Migration `move_intervention_images_to_private_storage` verschiebt alte Bilder.
+
+**[`EmergencySheetAccessTest`](Feature/Security/EmergencySheetAccessTest.php)**: Das hochgeladene J+S-Notfallblatt enthält den Namen. Lagerleitung darf es immer hoch- und herunterladen, Helfende nur, wenn das Lager Namen anzeigt (`show_names`, `User::canAccessEmergencySheet()`).
 
 **[`AdminRoutesTest`](Feature/Security/AdminRoutesTest.php)**: Wartung über `GET /admin/maintenance` (Menü Admin → Wartung): zeigt offene Migrationen, Buttons „Migrationen ausführen“ und „Caches leeren“ senden POST (CSRF-geschützt). Gäste und Lagerleitung werden umgeleitet, GET auf die Aktionen gibt 405, die früheren GET-Routen `admin/run-*` gibt es nicht mehr. Artisan ist im Test gefakt.
 
