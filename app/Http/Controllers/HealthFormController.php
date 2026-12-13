@@ -17,14 +17,13 @@ use App\Models\HealthInformation;
 use App\Models\HealthInformationQuestion;
 use App\Models\Help;
 use App\Policies\HealthFormPolicy;
-use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Maatwebsite\Excel\Facades\Excel;
-use Yajra\DataTables\Facades\DataTables;
 
 class HealthFormController extends Controller
 {
@@ -33,51 +32,13 @@ class HealthFormController extends Controller
      *
      * @return Response
      */
-    public function index()
+    public function index(): View
     {
-
         $title = 'Gesundheitsblätter';
         $help = Help::where('title', $title)->first();
+        $healthForms = HealthForm::listForCamp(Auth::user()->camp);
 
-        return view('dashboard.healthform.index', compact('title', 'help'));
-    }
-
-    public function createDataTables()
-    {
-        //
-        $camp = Auth::user()->camp;
-        $healthForm = HealthForm::where('camp_id', '=', $camp['id'])->get();
-
-        return DataTables::of($healthForm)
-            ->editColumn('group', function (HealthForm $healthForm) {
-                return $healthForm->group ? $healthForm->group['name'] : $healthForm['group_text'];
-            })
-            ->editColumn('birthday', function (HealthForm $healthForm) {
-                return $healthForm['birthday'] ? Carbon::parse($healthForm['birthday'])->format('d.m.Y') : '';
-            })
-            ->editColumn('nickname', function (HealthForm $healthForm) {
-                $nickname = $healthForm->nickname;
-
-                return '<a class="font-medium text-fg-brand hover:underline text-blue-500" href='.\URL::route('healthforms.showOrEdit', $healthForm).'>'.$nickname.'</a>';
-            })
-            ->editColumn('finish', function (HealthForm $healthForm) {
-                return $healthForm->finish ? 'Ja' : 'Nein';
-            })
-            ->addColumn('Actions', function (HealthForm $healthForm) {
-                $buttons = '<form action="'.\URL::route('healthforms.open', $healthForm).'" method="post">'.csrf_field();
-                $camp = Auth::user()->camp;
-                if ($healthForm['finish'] && $camp['forms_finished']) {
-                    $buttons .= '  <button type="submit" class="btn btn-secondary btn-sm">Öffnen</button>';
-                }
-                $buttons .= '</form>';
-
-                //                $buttons .= '<form action="'.\URL::route('healthforms.newCode', $healthForm).'" method="post">' . csrf_field();
-                //                $buttons .= '  <button type="submit" class="btn btn-secondary btn-sm">Neuer Code</button>';
-                //                $buttons .= '</form>';
-                return $buttons;
-            })
-            ->rawColumns(['nickname', 'code', 'Actions'])
-            ->make(true);
+        return view('dashboard.healthform.index', compact('title', 'help', 'healthForms'));
     }
 
     /**
@@ -118,10 +79,7 @@ class HealthFormController extends Controller
         $healthinfo = Helper::createHealthInformation($camp, $code);
         Helper::updateGroup($healthform, $input['group_text'] ?? null);
         if ($camp['independent_form_fill']) {
-            $title = 'Gesundheitsblätter';
-            $help = Help::where('title', $title)->first();
-
-            return view('dashboard.healthform.index', compact('title', 'help'));
+            return $this->index();
         } else {
             $health_questions = $healthinfo->questions;
             $title = 'Hallo';

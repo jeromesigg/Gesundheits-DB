@@ -1,7 +1,7 @@
 @auth
 <button type="button" data-dropdown-toggle="dropdown-curses"
-    class="justify-center items-center py-2 px-4 mr-2 text-sm font-medium dark:text-white bg-primary-700 rounded-lg sm:inline-flex hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 focus:outline-hidden">
-    <span class="flex-1 ml-3 text-left whitespace-nowrap">
+    class="inline-flex justify-center items-center py-2 px-1.5 sm:px-6 mr-2 text-sm font-medium dark:text-white bg-primary-700 rounded-lg hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 focus:outline-hidden">
+    <span class="flex-1 sm:ml-4 max-w-[8rem] truncate text-left whitespace-nowrap sm:max-w-none">
         @if(Auth::user()->camp && !Auth::user()->camp['global_camp'] )
         {{Auth::user()->camp['name']}}
         @else

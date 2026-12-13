@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\HealthForm;
 use App\Models\Help;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Support\Facades\Auth;
@@ -27,7 +28,9 @@ class HomeController extends Controller
         $subtitle = $camp['global_camp'] ? '' : ' für Lager "'.$camp['name'].'" ('.$camp['code'].')';
         $help = Help::where('title', $title)->first();
 
-        return view('dashboard', compact('camp', 'title', 'help', 'subtitle'));
+        $healthForms = $camp['konekta'] && $akt_User->isHelper() ? HealthForm::listForCamp($camp) : collect();
+
+        return view('dashboard', compact('camp', 'title', 'help', 'subtitle', 'healthForms'));
     }
 
     public function home()

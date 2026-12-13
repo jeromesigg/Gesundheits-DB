@@ -71,6 +71,14 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role_id?->canHelp() ?? false;
     }
 
+    /**
+     * Hochgeladenes J+S-Notfallblatt (enthält den Namen): Lagerleitung immer, Helfende nur bei show_names.
+     */
+    public function canAccessEmergencySheet(): bool
+    {
+        return $this->isManager() || ($this->isHelper() && (bool) $this->camp?->show_names);
+    }
+
     public function camp_user()
     {
         $camp = Auth::user()->camp;

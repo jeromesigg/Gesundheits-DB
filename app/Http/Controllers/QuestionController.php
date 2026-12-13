@@ -6,10 +6,11 @@ use App\Models\HealthInformation;
 use App\Models\HealthInformationQuestion;
 use App\Models\Help;
 use App\Models\Question;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
-use Yajra\DataTables\Facades\DataTables;
 
 class QuestionController extends Controller
 {
@@ -18,31 +19,15 @@ class QuestionController extends Controller
      *
      * @return Response
      */
-    public function index()
+    public function index(): View
     {
-        $healthinformation = [];
         $title = 'Individuelle Fragen';
         $help = Help::where('title', $title)->first();
+        $questions = Question::where('camp_id', Auth::user()->camp_id)
+            ->orderByDesc('active')->orderBy('sortindex')->orderBy('name')
+            ->get();
 
-        return view('dashboard.questions.index', compact('healthinformation', 'title', 'help'));
-    }
-
-    public function createDataTables()
-    {
-        $akt_User = Auth::user();
-        $camp = $akt_User->camp;
-        $questions = $camp->questions();
-
-        return DataTables::of($questions)
-            ->editColumn('active', function (Question $questions) {
-                return $questions['active'] ? 'Aktiv' : 'Archiviert';
-            })
-            ->addColumn('Actions', function (Question $questions) {
-                return '<a href='.\URL::route('dashboard.questions.edit', $questions).' type="button" class="btn btn-success btn-sm">Bearbeiten</a>
-                <button data-remote='.\URL::route('dashboard.questions.destroy', $questions).' class="btn btn-danger btn-sm">Löschen</button>';
-            })
-            ->rawColumns(['Actions'])
-            ->make(true);
+        return view('dashboard.questions.index', compact('title', 'help', 'questions'));
     }
 
     public function create(Request $request) {}
@@ -113,9 +98,11 @@ class QuestionController extends Controller
      * @param  HealthInformation  $healthInformation
      * @return Response
      */
-    public function destroy(Question $question)
+    public function destroy(Question $question): RedirectResponse
     {
         $this->authorize('manage', $question);
         $question->delete();
+
+        return redirect('/dashboard/questions');
     }
 }

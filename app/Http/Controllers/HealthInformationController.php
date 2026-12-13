@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TrafficLight;
 use App\Helper\Helper;
 use App\Models\Camp;
 use App\Models\HealthInformation;
@@ -9,11 +10,11 @@ use App\Models\Help;
 use App\Models\Intervention;
 use Auth;
 use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Validator;
-use Yajra\DataTables\Facades\DataTables;
 
 class HealthInformationController extends Controller
 {
@@ -22,44 +23,36 @@ class HealthInformationController extends Controller
      *
      * @return Response
      */
-    public function index()
+    /**
+     * Teilnehmerübersicht: alle Gesundheitsinfos des Lagers, dringendste offene Intervention zuerst.
+     */
+    public function index(): View
     {
-        //
         $title = 'Teilnehmerübersicht';
         $help = Help::where('title', $title)->first();
+        $healthInformations = Auth::user()->camp->health_infos()
+            ->with(['interventions' => fn ($query) => $query->whereNull('intervention_master_id')])
+            ->get();
+        $labels = Helper::getLabels($healthInformations);
+        $rows = $healthInformations->map(function (HealthInformation $healthInformation) use ($labels) {
+            $open = $healthInformation->interventions->whereNull('date_close');
+            $light = $open->map(fn (Intervention $intervention) => $intervention->health_status_id ?? TrafficLight::Green)
+                ->sortByDesc(fn (TrafficLight $light) => $light->value)
+                ->first();
 
-        return view('dashboard.healthinformation.index', compact('title', 'help'));
-    }
+            return [
+                'healthInformation' => $healthInformation,
+                'label' => $labels[$healthInformation->id],
+                'light' => $light,
+                'open' => $open->count(),
+                'total' => $healthInformation->interventions->count(),
+            ];
+        })->sortBy([
+            fn (array $a, array $b) => ($b['light']?->value ?? 0) <=> ($a['light']?->value ?? 0),
+            fn (array $a, array $b) => strnatcmp($a['label'], $b['label']),
+        ])->values();
 
-    public function createDataTables()
-    {
-        //
-        $camp = Auth::user()->camp;
-        $healthinfo = $camp->health_infos()->get();
-
-        return DataTables::of($healthinfo)
-            ->addColumn('code', function (HealthInformation $act_healthinfo) {
-                $code = $act_healthinfo['code'].Helper::getName($act_healthinfo);
-
-                return '<a href='.\URL::route('healthinformation.show', $act_healthinfo).'>'.$code.'</a>';
-            })
-            ->addColumn('status', function (HealthInformation $act_healthinfo) {
-                $interventions_open = $act_healthinfo->interventions_open->sortByDesc(fn (Intervention $intervention) => $intervention->health_status_id?->value)->first();
-                $status = 'Keine offene Intervention';
-                if (isset($interventions_open)) {
-                    $status = Helper::getHealthStatus($interventions_open);
-                }
-
-                return $status;
-            })
-            ->addColumn('interventions', function (HealthInformation $act_healthinfo) {
-                return count($act_healthinfo->interventions->whereNull('intervention_master_id'));
-            })
-            ->addColumn('interventions_open', function (HealthInformation $act_healthinfo) {
-                return count($act_healthinfo->interventions_open);
-            })
-            ->rawColumns(['code', 'status'])
-            ->make(true);
+        return view('dashboard.healthinformation.index', compact('title', 'help', 'rows'));
     }
 
     /**
@@ -122,6 +115,7 @@ class HealthInformationController extends Controller
     public function uploadProtocol(Request $request, HealthInformation $healthinformation)
     {
         $this->authorizeCamp($healthinformation->camp_id);
+        abort_unless(Auth::user()->canAccessEmergencySheet(), 403);
         $validator = Validator::make($request->all(), [
             'file_protocol' => 'mimes:pdf|max:2000',
         ], [
@@ -152,6 +146,7 @@ class HealthInformationController extends Controller
     public function downloadProtocol(HealthInformation $healthinformation)
     {
         $this->authorizeCamp($healthinformation->camp_id);
+        abort_unless(Auth::user()->canAccessEmergencySheet(), 403);
 
         $path = Helper::uploadedFilePath($healthinformation['file_protocol']);
         abort_if($path === null, 404);

@@ -13,16 +13,14 @@ import.meta.glob([
 import './bootstrap';
 import './jquery-ui.js';
 import 'bootstrap';
-import 'laravel-datatables-vite';
 import './front.js';
 import './jqBootstrapValidation.js';
 import  'flowbite';
-import 'bootstrap-icons/font/bootstrap-icons.css';
-// import { DataTable } from "simple-datatables";
 // import './swiper-bundle.min.js';
 import './jquery.waypoints.min.js';
-// import './datetime-moment.js';
 import './custom.js';
+import './libs/list-filter.js';
+import './libs/confirm-dialog.js';
 
 // window.Vue = require('vue');
 

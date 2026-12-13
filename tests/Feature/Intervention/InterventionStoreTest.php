@@ -44,8 +44,15 @@ class InterventionStoreTest extends TestCase
         $this->assertSame(8, $this->scenario->camp->fresh()->max_serial_number);
     }
 
-    public function test_follow_up_interventions_stay_with_own_health_information(): void
+    /**
+     * Verschachtelte Einträge (intervention_new, intervention_sub) wertet store() nicht mehr aus.
+     */
+    public function test_nested_entries_in_request_are_ignored(): void
     {
+        $sub = $this->scenario->closedIntervention;
+        $parameter = $sub->parameter;
+        $count = Intervention::count();
+
         $this->actingAs($this->scenario->helper)
             ->post(route('interventions.store'), $this->payload([
                 'intervention_new' => [[
@@ -53,35 +60,16 @@ class InterventionStoreTest extends TestCase
                     'time' => '10:00',
                     'parameter' => 'Kontrolle',
                     'user_erf' => $this->scenario->helper->username,
-                    'health_information_id' => $this->scenario->otherInfo->id,
-                    'intervention_master_id' => $this->scenario->closedIntervention->id,
-                    'serial_number' => 77,
                 ]],
-            ]));
-
-        $followUp = Intervention::where('parameter', 'Kontrolle')->firstOrFail();
-        $this->assertSame($this->scenario->openInfo->id, $followUp->health_information_id);
-        $this->assertNotSame(77, $followUp->serial_number);
-    }
-
-    public function test_sub_intervention_cannot_be_moved_to_other_health_information(): void
-    {
-        $sub = $this->scenario->closedIntervention;
-
-        $this->actingAs($this->scenario->helper)
-            ->post(route('interventions.store'), $this->payload([
                 'intervention_sub' => [[
                     'intervention_id' => $sub->id,
                     'parameter' => 'geändert',
-                    'health_information_id' => $this->scenario->otherInfo->id,
-                    'serial_number' => 55,
                 ]],
             ]));
 
-        $sub = $sub->fresh();
-        $this->assertSame('geändert', $sub->parameter);
-        $this->assertSame($this->scenario->openInfo->id, $sub->health_information_id);
-        $this->assertNotSame(55, $sub->serial_number);
+        $this->assertSame($count + 1, Intervention::count());
+        $this->assertFalse(Intervention::where('parameter', 'Kontrolle')->exists());
+        $this->assertSame($parameter, $sub->fresh()->parameter);
     }
 
     public function test_uploaded_picture_is_stored_in_folder_of_health_information(): void
@@ -95,9 +83,9 @@ class InterventionStoreTest extends TestCase
             ]));
 
         $file = Intervention::latest('id')->firstOrFail()->file;
-        $this->assertStringStartsWith('files/'.$this->scenario->camp->code.'/'.$this->scenario->openCode.'/', $file);
+        $this->assertStringStartsWith('app/files/'.$this->scenario->camp->code.'/'.$this->scenario->openCode.'/', $file);
         $this->assertStringEndsWith('_FotovomKnie.jpg', $file);
-        $this->assertFileExists($storagePath.'/app/public/'.$file);
+        $this->assertFileExists($storagePath.'/'.$file);
 
         File::deleteDirectory($storagePath);
     }

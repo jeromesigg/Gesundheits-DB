@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\HasUuid;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
@@ -36,6 +37,18 @@ class HealthForm extends Model implements Auditable
     public function health_form_questions()
     {
         return $this->hasMany(HealthInformationQuestion::class);
+    }
+
+    /**
+     * Gesundheitsblätter eines Lagers für die Liste (Gesundheitsblätter, Dashboard bei Konekta), nach Ceviname sortiert.
+     *
+     * @return Collection<int, HealthForm>
+     */
+    public static function listForCamp(Camp $camp): Collection
+    {
+        return self::where('camp_id', $camp->id)->with('group')->get()
+            ->sortBy(fn (HealthForm $healthForm) => mb_strtolower($healthForm->nickname ?: ($healthForm->first_name ?? '')))
+            ->values();
     }
 
     public function getCodeAttribute($value)
