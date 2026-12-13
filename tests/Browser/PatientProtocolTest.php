@@ -100,4 +100,25 @@ class PatientProtocolTest extends DuskTestCase
                 ->assertSeeIn('#submit_btn', 'Speichern');
         });
     }
+
+    /**
+     * Die Seite darf auf dem Handy nicht seitwärts scrollen (früher .mainpage mit width: 100vw, Navigation zu breit).
+     */
+    public function test_page_does_not_scroll_sideways_on_phone(): void
+    {
+        $scenario = CampScenario::create();
+
+        $this->browse(function (Browser $browser) use ($scenario) {
+            $browser->resize(390, 844)
+                ->loginAs($scenario->manager)
+                ->visit(route('healthinformation.show', $scenario->openInfo, false))
+                ->waitFor('#intervention_form');
+
+            [$scrollWidth, $clientWidth] = $browser->script('return [document.documentElement.scrollWidth, document.documentElement.clientWidth]')[0];
+            $this->assertLessThanOrEqual($clientWidth, $scrollWidth, 'Seite ist breiter als das Fenster');
+
+            $navRight = $browser->script("return Math.max(...[...document.querySelectorAll('nav *')].map((el) => el.getBoundingClientRect().right))")[0];
+            $this->assertLessThanOrEqual($clientWidth, $navRight, 'Navigation ragt über den Rand');
+        });
+    }
 }

@@ -42,15 +42,12 @@ class CampAccessTest extends TestCase
     {
         return [
             'Teilnehmerübersicht' => [fn (CampScenario $s) => '/dashboard/healthinformation'],
-            'Teilnehmerliste Daten' => [fn (CampScenario $s) => '/healthinformation/createDataTables'],
             'Gesundheitsinfo' => [fn (CampScenario $s) => '/dashboard/healthinformation/'.$s->openInfo->code],
             'Interventionen' => [fn (CampScenario $s) => '/dashboard/interventions'],
-            'Interventionen Daten' => [fn (CampScenario $s) => '/interventions/createDataTables?filter=all&info='],
             'Intervention bearbeiten' => [fn (CampScenario $s) => '/dashboard/interventions/'.$s->openIntervention->id.'/edit'],
             'Intervention abschliessen' => [fn (CampScenario $s) => '/interventions/close/'.$s->openIntervention->id],
             'Folge-Intervention' => [fn (CampScenario $s) => '/healthinformation/'.$s->openInfo->code.'/intervention/'.$s->openIntervention->id.'/createNew'],
             'Gesundheitsblätter' => [fn (CampScenario $s) => '/dashboard/healthforms'],
-            'Gesundheitsblätter Daten' => [fn (CampScenario $s) => '/healthforms/createDataTables'],
             'Code-Suche' => [fn (CampScenario $s) => '/healthinformation/searchajaxcode?term='.substr((string) $s->openCode, 0, 3)],
         ];
     }

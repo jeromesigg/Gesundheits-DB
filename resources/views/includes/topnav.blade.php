@@ -35,7 +35,7 @@
                     @endauth
                 </ul>
         </div>
-        <div class="flex shrink-0 justify-between items-center ml-4 lg:order-2">
+        <div class="flex shrink-0 justify-between items-center max-lg:ml-auto lg:ml-6 lg:order-2">
                 <!-- Right Side Of Navbar -->
                     <!-- Authentication Links -->
             <x-navbar-camp/>

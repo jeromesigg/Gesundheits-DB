@@ -1,85 +1,34 @@
 @extends('layouts.layout')
 
+@php
+    $buttonPrimary = 'inline-flex items-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-700';
+    $buttonSecondary = 'inline-flex items-center rounded-lg border-1 border-gray-300 bg-(--background-card) px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700';
+@endphp
+
 @section('content')
     <x-page-title :title="$title" :help="$help"/>
-    @if (Session::has('deleted_healthform'))
-        <p class="bg-danger">{{session('deleted_healthform')}}</p>
-    @endif
-    <section>
-        <div class="container-fluid">
-            <!-- Page Header-->
-            <div class="row">
-                <div class="col-lg-4">
-                    <a href="{{route('healthforms.create')}}" class="btn btn-primary" role="button">Gesundsheitsblatt erstellen</a>
-                </div>
-                <div class="col-lg-4">
-                    @if (Auth::user()->isManager())
-                        <a href="files/vorlage.xlsx" target="blank" class="font-medium text-blue-600 dark:text-blue-500 hover:underline">Vorlage herunterladen</a>
-                        <x-forms.form :action="route('dashboard.healthforms.uploadFile')" accept-charset="UTF-8" method="POST" enctype="multipart/form-data">
-                            <x-forms.container>
-                                <x-forms.file name="file" required=true/>
-                            </x-forms.container>
-                            <x-forms.container>
-                                <x-forms.button type="submit" class="btn btn-primary">
-                                    Teilnehmerliste hochladen
-                                </x-forms.button>
-                            </x-forms.container> 
-                        </x-forms.form>
-                        <br>
-                    @endif
-                    <a href="{{route('healthforms.downloadFile')}}" class="btn btn-primary" role="button">Gesundsheitsblätter herunterladen</a>
-                </div>
+    <div class="container-fluid pb-10">
+        @if (Session::has('deleted_healthform'))
+            <p class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-gray-800 dark:text-red-400">{{ session('deleted_healthform') }}</p>
+        @endif
+        @if (Auth::user()->isManager())
+            <div class="mb-4 flex flex-wrap items-start gap-3">
+                <a href="{{ route('healthforms.create') }}" class="{{ $buttonPrimary }}">Gesundheitsblatt erstellen</a>
+                <a href="{{ route('healthforms.downloadFile') }}" class="{{ $buttonSecondary }}">Gesundheitsblätter herunterladen</a>
+                <details class="relative">
+                    <summary class="{{ $buttonSecondary }} cursor-pointer list-none">Teilnehmerliste hochladen ▾</summary>
+                    <div class="absolute z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-lg border-1 border-gray-200 bg-(--background-card) p-4 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+                        <a href="{{ asset('files/vorlage.xlsx') }}" class="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">Vorlage herunterladen</a>
+                        <form action="{{ route('dashboard.healthforms.uploadFile') }}" method="POST" enctype="multipart/form-data" class="mt-3 grid gap-2">
+                            @csrf
+                            <label for="file" class="text-sm font-medium text-gray-900 dark:text-white">Ausgefüllte Vorlage</label>
+                            <input type="file" name="file" id="file" required class="block w-full cursor-pointer rounded-lg border-1 border-gray-300 bg-gray-50 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                            <button type="submit" class="{{ $buttonPrimary }} justify-self-start">Hochladen</button>
+                        </form>
+                    </div>
+                </details>
             </div>
-            <br>
-            <table class="table table-striped table-bordered" style="width:100%" id="datatable">
-                <thead>
-                    <tr>
-                        <th scope="col">Code</th>
-                        <th scope="col">Ceviname</th>
-                        <th scope="col">Vorname</th>
-                        <th scope="col">Nachname</th>
-                        <th scope="col" >Geburtsdatum</th>
-                        <th scope="col">Abteilung</th>
-                        <th scope="col">Ort</th>
-                        <th scope="col">Ausgefüllt</th>
-                        <th scope="col">Öffnen</th>
-                    </tr>
-                </thead>
-            </table>
-            <div class="row">
-                <div class="col-lg-4">
-                    <a href="{{route('healthforms.create')}}" class="btn btn-primary" role="button">Gesundsheitsblatt erstellen</a>
-                </div>
-            </div>
-        </div>
-    </section>
+        @endif
+        <x-health-form-list :health-forms="$healthForms" :camp="Auth::user()->camp"/>
+    </div>
 @endsection
-@push('scripts')
-<script type="module">
-        $(document).ready(function(){
-            const table = $('#datatable').DataTable({
-                responsive: true,
-                processing: true,
-                serverSide: true,
-                pageLength: 25,
-                language: {
-                    "url": "/lang/Datatables.json"
-                },
-                ajax: "{!! route('healthforms.CreateDataTables') !!}",
-                columns: [
-                    { data: 'code', name: 'code' },
-                    { data: 'nickname', name: 'nickname' },
-                    { data: 'first_name', name: 'first_name' },
-                    { data: 'last_name', name: 'last_name' },
-                    { data: 'birthday', name: 'birthday' },
-                    { data: 'group', name: 'group' },
-                    { data: 'city', name: 'city' },
-                    { data: 'finish', name: 'finish' },
-                    { data: 'Actions', name: 'Actions', orderable: false, searchable: false }
-                ]
-            });
-            
-            initFlowbite();
-        });
-    </script>
-@endpush

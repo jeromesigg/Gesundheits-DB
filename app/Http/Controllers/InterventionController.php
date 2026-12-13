@@ -8,6 +8,7 @@ use App\Models\HealthInformation;
 use App\Models\Help;
 use App\Models\Intervention;
 use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -18,7 +19,6 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Intervention\Image\Facades\Image;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Yajra\DataTables\Facades\DataTables;
 
 class InterventionController extends Controller
 {
@@ -36,94 +36,22 @@ class InterventionController extends Controller
      *
      * @return Response
      */
-    public function index()
+    /**
+     * Alle Interventionen des Lagers als Karten, neueste zuerst; Folgeeinträge unter ihrer Intervention.
+     */
+    public function index(): View
     {
-        //
-        $healthinformation = [];
         $title = 'Interventionen';
         $help = Help::where('title', $title)->first();
-
-        return view('dashboard.interventions.index', compact('healthinformation', 'title', 'help'));
-    }
-
-    public function createDataTables(Request $request)
-    {
-        //
-        $camp = Auth::user()->camp;
-        $input = $request->all();
-        $filter = $request->input('filter') === 'master';
-        $healthinfo = HealthInformation::where('id', '=', $request->input('info'))->first();
-        $interventions = $camp->interventions()
-            ->when($filter, function ($query) {
-                $query->whereNull('intervention_master_id');
-            })
-            ->when($healthinfo, function ($query, $healthinfo) {
-                $query->where('health_information_id', '=', $healthinfo['id']);
-            })
+        $cases = Auth::user()->camp->interventions()
+            ->whereNull('intervention_master_id')
+            ->with(['health_information', 'interventions' => fn ($query) => $query->orderBy('serial_number')])
+            ->orderByDesc('interventions.serial_number')
             ->get();
+        $people = Helper::getLabels($cases->pluck('health_information')->unique('id'));
+        $openCount = $cases->whereNull('date_close')->count();
 
-        return DataTables::of($interventions)
-            ->addColumn('number', function (Intervention $intervention) {
-                return $intervention->number();
-            })
-            ->addColumn('code', function (Intervention $intervention) {
-                $healthinfo = $intervention->health_information;
-                $code = $healthinfo['code'].Helper::getName($healthinfo);
-
-                return '<a href='.\URL::route('healthinformation.show', $healthinfo).'>'.$code.'</a>';
-            })
-            ->addColumn('user', function (Intervention $intervention) {
-                return $intervention->user['name'];
-            })
-            ->addColumn('status', function (Intervention $intervention) {
-                $status = Helper::getHealthStatus($intervention);
-
-                return $status ?? 'Abgeschlossen';
-            })
-            ->addColumn('abschluss', function (Intervention $intervention) {
-                if (isset($intervention['date_close'])) {
-                    $status = Carbon::parse($intervention['date_close'])->format('d.m.Y').' '.$intervention['time_close'].' - '.$intervention['user_close'].'<br>';
-                    $status .= $intervention['further_treatment'].'<br>';
-                    $status .= $intervention['comment_close'];
-                } else {
-                    $status = 'Offen';
-                }
-
-                return $status;
-            })
-            ->addColumn('picture', function (Intervention $intervention) {
-                if ($intervention['file']) {
-                    return '<a href="#" class="intervention_image"><img src="'.e($intervention->imageUrl()).'" alt="" width="250px"></a>';
-                } else {
-                    return '';
-                }
-            })
-            ->editColumn('date', function (Intervention $intervention) {
-                return Carbon::parse($intervention['date'])->format('d.m.Y').'<br>'.$intervention['time'];
-            })
-            ->addColumn('intervention', function (Intervention $intervention) use ($filter) {
-                $text = '1. '.$intervention['parameter'].'<br>';
-                $text .= '2. '.$intervention['value'];
-                $text .= isset($intervention['medication']) ? '<br>3. '.$intervention['medication'] : '';
-                if ($filter) {
-                    foreach ($intervention->interventions as $intervention_slave) {
-                        $text .= '<br><div class="mt-2 text-bold">Nr. '.$intervention_slave->number().'</div>';
-                        $text .= '1. '.$intervention_slave['parameter'].'<br>';
-                        $text .= '2. '.$intervention_slave['value'];
-                        $text .= isset($intervention_slave['medication']) ? '<br>3. '.$intervention_slave['medication'] : '';
-                    }
-                }
-
-                return $text;
-            })
-            ->addColumn('actions', function (Intervention $intervention) {
-                $actions = '<a href='.\URL::route('interventions.edit', $intervention).' title="Intervention Bearbeiten"><i class="fa-regular fa-pen-to-square fa-xl"></i></a>';
-
-                return $actions;
-            })
-            ->rawColumns(['code', 'picture', 'intervention', 'status', 'abschluss', 'actions', 'date'])
-            ->make(true);
-
+        return view('dashboard.interventions.index', compact('title', 'help', 'cases', 'people', 'openCount'));
     }
 
     public function close(Intervention $intervention)

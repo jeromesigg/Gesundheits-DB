@@ -12,12 +12,11 @@ use App\Models\CampUser;
 use App\Models\Help;
 use App\Models\Role;
 use App\Models\User;
-use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use Yajra\DataTables\Facades\DataTables;
 
 class AdminUsersController extends Controller
 {
@@ -26,61 +25,18 @@ class AdminUsersController extends Controller
      *
      * @return Response
      */
-    public function index()
+    public function index(): View
     {
         $roles = Role::whereIn('id', UserRole::assignableValues())->pluck('name', 'id')->all();
+        $roleNames = Role::pluck('name', 'id')->all();
         $title = 'Personen';
         $help = Help::where('title', $title)->first();
+        $campUsers = Auth::user()->camp->camp_users_all()->with('user')->get()
+            ->filter(fn (CampUser $campUser) => $campUser->user !== null)
+            ->sortBy(fn (CampUser $campUser) => mb_strtolower($campUser->user->username))
+            ->values();
 
-        return view('dashboard.users.index', compact('roles', 'title', 'help'));
-    }
-
-    public function createDataTables()
-    {
-        $camp = Auth::user()->camp;
-        $users = $camp->allusers;
-
-        return DataTables::of($users)
-            ->editColumn('last_login_at', function (User $user) {
-                return $user->last_login_at ? Carbon::parse($user->last_login_at)->diffForHumans() : '';
-            })
-            ->editColumn('username', function (User $user) {
-                return '<a title="Person bearbeiten" href='.\URL::route('dashboard.users.edit', $user).'>'.$user['username'].'</a>';
-            })
-            ->addColumn('role', function (User $user) {
-                $camp = Auth::user()->camp;
-                if ($camp) {
-                    $camp_user = $user->camp_user()->first();
-
-                    return [
-                        'display' => $camp_user->role ? $camp_user->role['name'] : '',
-                        'sort' => $camp_user->role ? $camp_user->role['id'] : '',
-                    ];
-                } else {
-                    return [
-                        'display' => $user->role ? $user->role['name'] : '',
-                        'sort' => $user->role ? $user->role['id'] : '',
-                    ];
-                }
-            })
-            ->addColumn('active', function (User $user) {
-                $camp = Auth::user()->camp;
-                if ($camp) {
-                    $camp_user = $user->camp_user()->first();
-
-                    return $camp_user->active ? 'Aktiv' : 'Inaktiv';
-                } else {
-                    return '';
-                }
-            })
-            ->addColumn('Actions', function (User $user) {
-                //                return '<button data-remote='.\URL::route('dashboard.users.destroy', $user->id).' class="btn btn-danger btn-sm">Löschen</button>';
-                //                return '<a href="javascript:void(0)"  title="Löschen" data-remote='.\URL::route('dashboard.users.destroy', $user).'>Löschen</a>';
-
-                return '<a class="link--delete" href="javascript:void(0)"  title="Löschen" data-remote='.\URL::route('dashboard.users.destroy', $user).'><i class="fa-solid fa-trash-can fa-xl" style="color: #ff0000;"></i></a>';
-            })
-            ->rawColumns(['username', 'Actions'])
-            ->make(true);
+        return view('dashboard.users.index', compact('roles', 'roleNames', 'title', 'help', 'campUsers'));
     }
 
     public function searchResponseUser(Request $request)

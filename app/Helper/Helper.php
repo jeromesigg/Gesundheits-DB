@@ -2,7 +2,6 @@
 
 namespace App\Helper;
 
-use App\Enums\TrafficLight;
 use App\Enums\UserRole;
 use App\Models\Camp;
 use App\Models\CampUser;
@@ -88,33 +87,6 @@ class Helper
         return $code;
     }
 
-    public static function getHealthStatus(Intervention $intervention)
-    {
-        $status = null;
-        if (! isset($intervention['date_close'])) {
-            $light = $intervention->health_status_id ?? TrafficLight::Green;
-            $red = $light === TrafficLight::Red ? 'red' : '';
-            $yellow = $light === TrafficLight::Yellow ? 'yellow' : '';
-            $green = $light === TrafficLight::Green ? 'green' : '';
-
-            $status = '<div class="text-center-profile mbl">
-                                    <div class="ampel row" id="ampel">
-                                        <div class="ampel-btn col-4">
-                                            <div class="circle '.$red.'"></div>
-                                        </div>
-                                        <div class="ampel-btn col-4">
-                                            <div class="circle '.$yellow.'"></div>
-                                        </div>
-                                        <div class="ampel-btn col-4">
-                                             <div class="circle '.$green.'"></div>
-                                        </div>
-                                    </div>
-                                </div>';
-        }
-
-        return $status;
-    }
-
     public static function getName(HealthInformation $healthInformation)
     {
         $name = '';
@@ -124,6 +96,30 @@ class Helper
         }
 
         return $name;
+    }
+
+    /**
+     * Anzeige "Code (Ceviname)" für mehrere Gesundheitsinfos mit einer Abfrage; Namen wie getName() nur für
+     * Lagerleitung oder bei show_names.
+     *
+     * @param  iterable<HealthInformation>  $healthInformations
+     * @return array<string, string> id der Gesundheitsinfo => Anzeige
+     */
+    public static function getLabels(iterable $healthInformations): array
+    {
+        $healthInformations = collect($healthInformations);
+        $nicknames = [];
+        if (Auth::user()->isManager() || Auth::user()->camp['show_names']) {
+            $nicknames = HealthForm::whereIn('code_hash', $healthInformations->map(fn (HealthInformation $info) => HealthForm::hashCode($info->code))->all())
+                ->pluck('nickname', 'code_hash')
+                ->all();
+        }
+
+        return $healthInformations->mapWithKeys(function (HealthInformation $info) use ($nicknames) {
+            $nickname = $nicknames[HealthForm::hashCode($info->code)] ?? null;
+
+            return [$info->id => $info->code.($nickname !== null ? ' ('.$nickname.')' : '')];
+        })->all();
     }
 
     public static function getHealthInformationShow(Intervention $intervention, ?HealthInformation $healthinformation = null, $intervention_close = false)
